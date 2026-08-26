@@ -1,401 +1,636 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Scorecard — JEE Result Checker</title>
+<title>Panchayat Ballot — Voting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
   :root{
+    --navy:#101830;
+    --navy-2:#1b2648;
     --paper:#F5F1E6;
-    --ink:#1B2430;
-    --graphite:#5B5F6B;
-    --rule:#C9C2AC;
-    --correct:#2F7A4D;
-    --wrong:#B5473A;
-    --skip:#9C8B4E;
-    --amber:#D9A441;
+    --paper-dim:#e9e3d3;
+    --ink:#2b2620;
+    --marigold:#E3A23C;
+    --marigold-dim:#c98a2c;
+    --stamp:#4B2A5E;
+    --stamp-2:#6b3d84;
+    --muted:#8B93A7;
+    --good:#3f7d5c;
+    --line: rgba(245,241,230,0.14);
   }
   *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
   body{
-    margin:0;
+    background:
+      radial-gradient(ellipse at top left, #16204a 0%, transparent 55%),
+      radial-gradient(ellipse at bottom right, #1a2450 0%, transparent 50%),
+      var(--navy);
+    min-height:100vh;
+    font-family:'IBM Plex Sans', sans-serif;
+    color:var(--paper);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 60px;
+  }
+  .hidden{display:none !important;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--marigold);
+    margin-bottom:6px;
+  }
+  h1.brand{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:26px;
+    margin:0 0 2px;
+    letter-spacing:0.01em;
+  }
+  .brand-wrap{text-align:center;margin-bottom:28px;}
+  .sub{color:var(--muted);font-size:13px;}
+  .card{
     background:var(--paper);
     color:var(--ink);
-    font-family:Georgia,'Times New Roman',serif;
-    padding:20px 14px 60px;
-  }
-  .wrap{max-width:640px;margin:0 auto;}
-  header{
-    border-bottom:3px double var(--ink);
-    padding-bottom:14px;
-    margin-bottom:22px;
-  }
-  .eyebrow{
-    font-family:'Courier New',monospace;
-    font-size:11px;
-    letter-spacing:2px;
-    color:var(--graphite);
-    text-transform:uppercase;
-  }
-  h1{
-    margin:4px 0 2px;
-    font-size:28px;
-    letter-spacing:0.5px;
-  }
-  .sub{
-    font-family:'Courier New',monospace;
-    font-size:12px;
-    color:var(--graphite);
-  }
-  .step{
-    margin-bottom:18px;
-  }
-  .step-label{
-    font-family:'Courier New',monospace;
-    font-size:12px;
-    font-weight:bold;
-    text-transform:uppercase;
-    letter-spacing:1px;
-    color:var(--ink);
-    margin-bottom:6px;
-    display:flex;
-    align-items:center;
-    gap:8px;
-  }
-  .step-label .num{
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    width:20px;height:20px;
-    border:1.5px solid var(--ink);
-    border-radius:50%;
-    font-size:11px;
-  }
-  textarea{
+    border-radius:14px;
+    padding:28px 26px;
     width:100%;
-    min-height:150px;
-    background:#FBF9F3;
-    border:1.5px solid var(--rule);
-    border-radius:2px;
-    padding:10px;
-    font-family:'Courier New',monospace;
-    font-size:13px;
-    color:var(--ink);
-    resize:vertical;
-    line-height:1.5;
+    max-width:420px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.04);
+    position:relative;
   }
-  textarea:focus{outline:2px solid var(--amber);outline-offset:1px;}
-  button{
-    width:100%;
-    margin-top:6px;
-    padding:13px;
-    background:var(--ink);
-    color:var(--paper);
-    border:none;
-    border-radius:2px;
-    font-family:'Courier New',monospace;
-    font-size:13px;
-    letter-spacing:1px;
-    text-transform:uppercase;
-    cursor:pointer;
+  .card.wide{max-width:760px;}
+  .card h2{
+    font-family:'Fraunces', serif;
+    font-size:21px;
+    margin:0 0 4px;
+    font-weight:600;
   }
-  button:active{background:var(--graphite);}
-  button:disabled{background:var(--rule);cursor:not-allowed;}
-  .error{
-    font-family:'Courier New',monospace;
-    font-size:12px;
-    color:var(--wrong);
-    margin-top:8px;
-    display:none;
-  }
-  .result{
-    display:none;
-    margin-top:28px;
-    border-top:3px double var(--ink);
-    padding-top:20px;
-  }
-  .total-block{
-    text-align:center;
-    margin-bottom:24px;
-  }
-  .total-num{
-    font-size:56px;
-    font-weight:bold;
-    line-height:1;
-  }
-  .total-max{
-    font-family:'Courier New',monospace;
-    font-size:14px;
-    color:var(--graphite);
-  }
-  .tally{
-    display:flex;
-    justify-content:center;
-    gap:18px;
-    margin-top:10px;
-    font-family:'Courier New',monospace;
-    font-size:12px;
-  }
-  .tally span.dot{
-    display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;
-  }
-  .subject{
-    margin-bottom:18px;
-  }
-  .subject-head{
-    display:flex;
-    justify-content:space-between;
-    align-items:baseline;
-    font-family:'Courier New',monospace;
-    font-size:12px;
-    text-transform:uppercase;
-    letter-spacing:1px;
-    margin-bottom:6px;
-  }
-  .subject-head b{font-family:Georgia,serif;font-size:15px;text-transform:none;letter-spacing:0;}
-  .bar-track{
-    height:10px;
-    background:var(--rule);
-    border-radius:5px;
-    overflow:hidden;
-    display:flex;
-  }
-  .bar-seg{height:100%;}
-  .bar-correct{background:var(--correct);}
-  .bar-wrong{background:var(--wrong);}
-  .bar-skip{background:var(--skip);}
-  .omr{
-    margin-top:26px;
-    border-top:1px solid var(--rule);
-    padding-top:16px;
-  }
-  .omr-title{
-    font-family:'Courier New',monospace;
-    font-size:11px;
-    letter-spacing:1px;
-    color:var(--graphite);
-    text-transform:uppercase;
-    margin-bottom:10px;
-  }
-  .omr-grid{
-    display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(30px,1fr));
-    gap:5px;
-  }
-  .bubble{
-    aspect-ratio:1;
-    border-radius:50%;
-    border:1.5px solid var(--graphite);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-family:'Courier New',monospace;
-    font-size:9px;
-    color:var(--ink);
-  }
-  .bubble.correct{background:var(--correct);border-color:var(--correct);color:var(--paper);}
-  .bubble.wrong{background:var(--wrong);border-color:var(--wrong);color:var(--paper);}
-  .bubble.skip{background:transparent;border-style:dashed;color:var(--skip);}
-  .miss-list{
-    margin-top:20px;
-    font-family:'Courier New',monospace;
-    font-size:12px;
-  }
-  .miss-list summary{cursor:pointer;color:var(--graphite);letter-spacing:0.5px;}
-  .miss-row{
-    display:flex;
-    justify-content:space-between;
-    padding:4px 0;
-    border-bottom:1px dotted var(--rule);
-  }
-  .reset-link{
+  .card p.desc{color:#6b6357;font-size:13.5px;margin:0 0 20px;line-height:1.5;}
+  label{
     display:block;
-    text-align:center;
-    margin-top:22px;
-    font-family:'Courier New',monospace;
     font-size:11px;
-    color:var(--graphite);
-    text-decoration:underline;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:#7a7264;
+    margin-bottom:6px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  input[type=text], input[type=tel], input[type=password]{
+    width:100%;
+    padding:13px 14px;
+    border-radius:9px;
+    border:1.5px solid #d9d2c0;
+    background:#fffdf8;
+    font-size:16px;
+    font-family:'IBM Plex Sans', sans-serif;
+    color:var(--ink);
+    margin-bottom:16px;
+    outline:none;
+    transition:border-color .15s;
+  }
+  input:focus{border-color:var(--stamp);}
+  .btn{
+    width:100%;
+    padding:13px 14px;
+    border-radius:9px;
+    border:none;
+    font-size:15px;
+    font-weight:600;
+    font-family:'IBM Plex Sans', sans-serif;
     cursor:pointer;
+    transition:transform .08s, filter .15s;
+  }
+  .btn:active{transform:scale(0.985);}
+  .btn-primary{background:var(--navy);color:var(--paper);}
+  .btn-primary:hover{filter:brightness(1.2);}
+  .btn-marigold{background:var(--marigold);color:#221704;}
+  .btn-marigold:hover{filter:brightness(1.08);}
+  .btn-ghost{background:transparent;color:#6b6357;border:1.5px solid #d9d2c0;margin-top:10px;}
+  .btn-ghost:hover{background:#eee8d9;}
+  .err{color:#a13d2b;font-size:13px;margin:-8px 0 14px;}
+  .demo-otp{
+    font-family:'IBM Plex Mono', monospace;
+    background:#eee6cf;
+    border:1px dashed #c9b98a;
+    border-radius:8px;
+    padding:10px 12px;
+    font-size:13px;
+    margin-bottom:16px;
+    color:#5a4d2f;
+  }
+  .demo-otp b{font-size:18px;letter-spacing:0.1em;color:var(--stamp);}
+  a.admin-link{
+    color:var(--muted);
+    font-size:12.5px;
+    text-decoration:none;
+    margin-top:22px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  a.admin-link:hover{color:var(--marigold);text-decoration:underline;}
+
+  /* candidate ballot */
+  .ballot-row{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    border:1.5px solid #d9d2c0;
+    border-radius:10px;
+    padding:14px 16px;
+    margin-bottom:12px;
+    cursor:pointer;
+    background:#fffdf8;
+    transition:border-color .12s, background .12s;
+  }
+  .ballot-row.selected{
+    border-color:var(--stamp);
+    background:#f4ecf8;
+  }
+  .serial{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:#948a76;
+    width:16px;
+  }
+  .symbol{
+    width:36px;height:36px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;flex-shrink:0;
+    background:var(--navy-2);color:var(--marigold);
+  }
+  .cand-name{font-weight:600;font-size:15.5px;flex:1;}
+  .radio-dot{
+    width:20px;height:20px;border-radius:50%;
+    border:2px solid #c9c0aa;
+    flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .ballot-row.selected .radio-dot{border-color:var(--stamp);}
+  .radio-dot .fill{width:10px;height:10px;border-radius:50%;background:var(--stamp);display:none;}
+  .ballot-row.selected .radio-dot .fill{display:block;}
+
+  .stamp-wrap{
+    display:flex;flex-direction:column;align-items:center;
+    padding:10px 0 6px;
+  }
+  .stamp-mark{
+    width:88px;height:88px;
+    border-radius:50%;
+    border:4px solid var(--stamp);
+    color:var(--stamp);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    text-align:center;
+    line-height:1.3;
+    transform:rotate(-14deg) scale(0);
+    animation:stampIn .45s cubic-bezier(.2,1.4,.4,1) forwards;
+    box-shadow:0 0 0 3px rgba(75,42,94,0.12);
+    position:relative;
+  }
+  .stamp-mark::after{
+    content:'';
+    position:absolute;inset:-4px;
+    border-radius:50%;
+    border:1px solid var(--stamp);
+    opacity:0.4;
+  }
+  @keyframes stampIn{
+    0%{transform:rotate(-30deg) scale(0.2);opacity:0;}
+    60%{transform:rotate(-10deg) scale(1.12);opacity:1;}
+    100%{transform:rotate(-14deg) scale(1);opacity:1;}
+  }
+  .stamp-caption{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--stamp);
+    margin-top:14px;
+  }
+  .voted-note{
+    text-align:center;
+    color:#6b6357;
+    font-size:13.5px;
+    margin-top:6px;
+  }
+
+  /* admin */
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px;}
+  .stat-box{background:#fffdf8;border:1.5px solid #d9d2c0;border-radius:10px;padding:14px;text-align:center;}
+  .stat-box .num{font-family:'Fraunces',serif;font-size:26px;font-weight:700;color:var(--navy);}
+  .stat-box .lbl{font-size:11px;color:#8a8172;text-transform:uppercase;letter-spacing:0.06em;font-family:'IBM Plex Mono',monospace;margin-top:2px;}
+  .bar-row{margin-bottom:12px;}
+  .bar-row .top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px;font-weight:600;}
+  .bar-track{background:#e9e3d3;border-radius:6px;height:10px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--stamp);border-radius:6px;transition:width .4s;}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px;}
+  th{
+    text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10.5px;
+    text-transform:uppercase;letter-spacing:0.05em;color:#8a8172;
+    padding:8px 8px;border-bottom:1.5px solid #d9d2c0;
+  }
+  td{padding:9px 8px;border-bottom:1px solid #ece6d6;}
+  tr:last-child td{border-bottom:none;}
+  .toolbar{display:flex;gap:10px;margin-bottom:14px;}
+  .toolbar input{margin-bottom:0;flex:1;}
+  .toolbar .btn{width:auto;padding:12px 18px;white-space:nowrap;}
+  .pill{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 9px;border-radius:20px;
+    background:var(--navy-2);color:var(--marigold);
+  }
+  .row-between{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;}
+  .logout-x{background:none;border:none;color:#8a8172;font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer;text-decoration:underline;padding:0;}
+  @media (max-width:480px){
+    .stat-grid{grid-template-columns:1fr 1fr 1fr;}
+    .stat-box .num{font-size:20px;}
+    .toolbar{flex-direction:column;}
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="eyebrow">JEE 2027 &middot; Prayas Practice Test</div>
-    <h1>Scorecard</h1>
-    <div class="sub">+4 correct &middot; 0 wrong &middot; 0 skipped &middot; out of 300</div>
-  </header>
 
-  <div id="inputArea">
-    <div class="step">
-      <div class="step-label"><span class="num">1</span> Your Attempted Answers</div>
-      <textarea id="attemptInput" placeholder="PHYSICS:&#10;1. B&#10;2. -&#10;...&#10;&#10;CHEMISTRY:&#10;26. B&#10;...&#10;&#10;MATHS:&#10;51. -&#10;..."></textarea>
-    </div>
-    <div class="step">
-      <div class="step-label"><span class="num">2</span> Official Answer Key</div>
-      <textarea id="keyInput" placeholder="Paste the answer key in the same format once you have it..."></textarea>
-    </div>
-    <button id="checkBtn" onclick="computeResult()">Check Result</button>
-    <div class="error" id="errorBox"></div>
+  <div class="brand-wrap">
+    <div class="eyebrow">Gram Panchayat · 2027</div>
+    <h1 class="brand">Panchayat Ballot</h1>
+    <div class="sub">Secure mobile verified voting</div>
   </div>
 
-  <div class="result" id="resultBox"></div>
+  <!-- SCREEN: mobile entry -->
+  <div id="screen-mobile" class="card">
+    <h2>Apna mobile number daaliye</h2>
+    <p class="desc">Ek mobile number se sirf ek hi voter ID banti hai. OTP se verify karke aage badhein.</p>
+    <label for="inp-mobile">Mobile Number</label>
+    <input type="tel" id="inp-mobile" maxlength="10" placeholder="9876543210">
+    <div id="mobile-err" class="err hidden"></div>
+    <div id="recaptcha-container"></div>
+    <button class="btn btn-primary" id="send-otp-btn" onclick="sendOtp()">OTP Bhejein</button>
+    <div style="text-align:center;">
+      <a class="admin-link" href="#" onclick="showScreen('admin-login');return false;">Admin Login →</a>
+    </div>
+  </div>
 
-  <div class="reset-link" id="resetLink" style="display:none" onclick="resetAll()">↺ Start over</div>
-</div>
+  <!-- SCREEN: otp entry -->
+  <div id="screen-otp" class="card hidden">
+    <h2>OTP Verify Karein</h2>
+    <p class="desc" id="otp-desc">6-digit OTP daaliye jo aapke number par SMS se aaya hai.</p>
+    <div id="otp-send-err" class="err hidden"></div>
+    <label for="inp-otp">Enter OTP</label>
+    <input type="text" id="inp-otp" maxlength="6" inputmode="numeric" placeholder="000000">
+    <div id="otp-err" class="err hidden"></div>
+    <button class="btn btn-primary" onclick="verifyOtp()">Verify</button>
+    <button class="btn btn-ghost" onclick="showScreen('mobile')">← Number badlein</button>
+  </div>
+
+  <!-- SCREEN: register (new voter) -->
+  <div id="screen-register" class="card hidden">
+    <h2>Naya Voter Registration</h2>
+    <p class="desc">Yeh number pehli baar use ho raha hai. Apna naam likhein.</p>
+    <label for="inp-name">Poora Naam</label>
+    <input type="text" id="inp-name" placeholder="Aapka naam">
+    <div id="reg-err" class="err hidden"></div>
+    <button class="btn btn-primary" onclick="registerVoter()">Register &amp; Aage Badhein</button>
+  </div>
+
+  <!-- SCREEN: vote -->
+  <div id="screen-vote" class="card">
+    <h2>Apna Vote Daalein</h2>
+    <p class="desc" id="vote-desc">Ek candidate chunein aur vote confirm karein.</p>
+    <div id="ballot-list"></div>
+    <button class="btn btn-marigold" id="cast-btn" onclick="castVote()">Vote Confirm Karein</button>
+    <button class="btn btn-ghost" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- SCREEN: confirmation -->
+  <div id="screen-confirm" class="card hidden">
+    <div class="stamp-wrap">
+      <div class="stamp-mark">VOTE<br>RECORDED</div>
+      <div class="stamp-caption">Indelible Ink Applied</div>
+    </div>
+    <p class="voted-note">Aapne vote diya: <b id="confirm-name"></b></p>
+    <button class="btn btn-ghost" style="margin-top:18px;" onclick="goToVoteScreen()">Vote Edit Karein (galti se click hua ho to)</button>
+    <button class="btn btn-ghost" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- SCREEN: admin login -->
+  <div id="screen-admin-login" class="card hidden">
+    <h2>Admin Login</h2>
+    <p class="desc">Result aur voter list dekhne ke liye password daalein.</p>
+    <label for="inp-admin-pass">Password</label>
+    <input type="password" id="inp-admin-pass" placeholder="••••••••">
+    <div id="admin-err" class="err hidden"></div>
+    <button class="btn btn-primary" onclick="adminLogin()">Login</button>
+    <button class="btn btn-ghost" onclick="showScreen('mobile')">← Wapas</button>
+  </div>
+
+  <!-- SCREEN: admin panel -->
+  <div id="screen-admin-panel" class="card wide hidden">
+    <div class="row-between">
+      <div>
+        <h2 style="margin-bottom:2px;">Admin Panel</h2>
+        <span class="sub" style="color:#8a8172;">Live results &amp; voter records</span>
+      </div>
+      <button class="logout-x" onclick="logout()">Logout</button>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="num" id="stat-registered">0</div><div class="lbl">Registered</div></div>
+      <div class="stat-box"><div class="num" id="stat-voted">0</div><div class="lbl">Votes Cast</div></div>
+      <div class="stat-box"><div class="num" id="stat-turnout">0%</div><div class="lbl">Turnout</div></div>
+    </div>
+    <div id="bar-results"></div>
+    <div class="toolbar" style="margin-top:22px;">
+      <input type="text" id="search-box" placeholder="Naam ya mobile se search karein..." oninput="renderTable()">
+      <button class="btn btn-ghost" onclick="refreshAdmin()">↻ Refresh</button>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Naam</th><th>Mobile</th><th>Vote Diya</th></tr></thead>
+      <tbody id="voter-table-body"></tbody>
+    </table>
+  </div>
 
 <script>
-const SUBJECT_ORDER = ['PHYSICS','CHEMISTRY','MATHS'];
+// ---- CONFIG ----
+const CANDIDATES = [
+  { id: 1, name: "Dilip Dewal", symbol: "★" },
+  { id: 2, name: "Moti Dan",    symbol: "◆" },
+  { id: 3, name: "Other",       symbol: "●" }   // rename this to the 3rd candidate's real name
+];
+const ADMIN_PASSWORD = "Panchayat@2027"; // change this anytime
 
-function parseSheet(text){
-  const lines = text.split('\n');
-  let currentSubject = null;
-  const data = {}; // subject -> {qno: answer}
-  const qRe = /^\s*(\d+)\s*[.):-]\s*([A-Da-d]|-)\s*$/;
-  for (let raw of lines){
-    const line = raw.trim();
-    if (!line) continue;
-    const subjMatch = SUBJECT_ORDER.find(s => line.toUpperCase().startsWith(s));
-    if (subjMatch && line.toUpperCase().replace(/[^A-Z]/g,'') === subjMatch){
-      currentSubject = subjMatch;
-      if (!data[currentSubject]) data[currentSubject] = {};
-      continue;
-    }
-    const m = line.match(qRe);
-    if (m && currentSubject){
-      const qno = parseInt(m[1],10);
-      const ans = m[2].toUpperCase();
-      data[currentSubject][qno] = ans;
-    }
-  }
-  return data;
+// ---- FIREBASE CONFIG ----
+// 1. console.firebase.google.com → create project → Authentication → enable "Phone" sign-in
+// 2. Project settings → Your apps → Web app → copy config below
+// 3. Upgrade to Blaze plan (billing) — first 10 SMS/day are free
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_API_KEY",
+  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
+  projectId: "PASTE_YOUR_PROJECT_ID",
+  storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
+};
+const FIREBASE_CONFIGURED = firebaseConfig.apiKey !== "PASTE_YOUR_API_KEY";
+if (FIREBASE_CONFIGURED) {
+  firebase.initializeApp(firebaseConfig);
 }
 
-function computeResult(){
-  const attemptText = document.getElementById('attemptInput').value;
-  const keyText = document.getElementById('keyInput').value;
-  const errorBox = document.getElementById('errorBox');
-  errorBox.style.display = 'none';
+// ---- STATE ----
+let pendingMobile = null;
+let confirmationResult = null;
+let recaptchaVerifier = null;
+let currentVoter = null; // {name, mobile, vote, votedAt}
+let selectedCandidateId = null;
+let votersCache = [];
 
-  if (!attemptText.trim() || !keyText.trim()){
-    errorBox.textContent = 'Paste both your answers and the answer key first.';
-    errorBox.style.display = 'block';
+function showScreen(name){
+  const ids = ["mobile","otp","register","vote","confirm","admin-login","admin-panel"];
+  ids.forEach(id => {
+    document.getElementById("screen-"+id).classList.toggle("hidden", id !== name);
+  });
+}
+
+// ---- STORAGE HELPERS ----
+async function loadVoters(){
+  try{
+    const res = await window.storage.get("voters", true);
+    return res ? JSON.parse(res.value) : [];
+  }catch(e){
+    return [];
+  }
+}
+async function saveVoters(list){
+  try{
+    await window.storage.set("voters", JSON.stringify(list), true);
+  }catch(e){
+    console.error("storage save failed", e);
+  }
+}
+
+// ---- MOBILE + OTP (Firebase Phone Auth) ----
+function ensureRecaptcha(){
+  if(!recaptchaVerifier){
+    recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+      size: 'invisible'
+    });
+  }
+  return recaptchaVerifier;
+}
+
+async function sendOtp(){
+  const val = document.getElementById("inp-mobile").value.trim();
+  const errEl = document.getElementById("mobile-err");
+  if(!/^[6-9]\d{9}$/.test(val)){
+    errEl.textContent = "Sahi 10-digit mobile number daalein.";
+    errEl.classList.remove("hidden");
+    return;
+  }
+  errEl.classList.add("hidden");
+
+  if(!FIREBASE_CONFIGURED){
+    errEl.textContent = "Firebase config abhi set nahi hai — code me firebaseConfig bharo (dekho comment upar).";
+    errEl.classList.remove("hidden");
     return;
   }
 
-  const attempt = parseSheet(attemptText);
-  const key = parseSheet(keyText);
+  pendingMobile = val;
+  const btn = document.getElementById("send-otp-btn");
+  btn.textContent = "Bhej rahe hain...";
+  btn.disabled = true;
+  try{
+    const verifier = ensureRecaptcha();
+    confirmationResult = await firebase.auth().signInWithPhoneNumber("+91" + pendingMobile, verifier);
+    document.getElementById("otp-desc").textContent = "+91 " + pendingMobile + " par bheja gaya OTP daalein.";
+    document.getElementById("inp-otp").value = "";
+    document.getElementById("otp-send-err").classList.add("hidden");
+    showScreen("otp");
+  }catch(e){
+    console.error(e);
+    let msg = "OTP bhejne me dikkat hui. Dobara try karein.";
+    if(e.code === "auth/too-many-requests") msg = "Bahut zyada try ho gaye, thodi der baad try karein.";
+    if(e.code === "auth/invalid-phone-number") msg = "Mobile number galat lag raha hai.";
+    if(e.code === "auth/quota-exceeded") msg = "Aaj ka free SMS quota khatam ho gaya, kal try karein.";
+    errEl.textContent = msg;
+    errEl.classList.remove("hidden");
+    if(recaptchaVerifier){ recaptchaVerifier.render().then(id => { if(window.grecaptcha) grecaptcha.reset(id); }); }
+  }finally{
+    btn.textContent = "OTP Bhejein";
+    btn.disabled = false;
+  }
+}
 
-  const anySubject = SUBJECT_ORDER.some(s => attempt[s] || key[s]);
-  if (!anySubject){
-    errorBox.textContent = 'Could not read the format — check subject headers (PHYSICS:/CHEMISTRY:/MATHS:) and lines like "1. B".';
-    errorBox.style.display = 'block';
+async function verifyOtp(){
+  const val = document.getElementById("inp-otp").value.trim();
+  const errEl = document.getElementById("otp-err");
+  try{
+    await confirmationResult.confirm(val);
+  }catch(e){
+    errEl.textContent = "Galat OTP. Dobara try karein.";
+    errEl.classList.remove("hidden");
     return;
   }
-
-  const subjectResults = {};
-  let totalScore = 0, totalMax = 0, totalCorrect = 0, totalWrong = 0, totalSkip = 0, totalDropped = 0;
-  const misses = [];
-  const omrCells = [];
-
-  SUBJECT_ORDER.forEach(subj => {
-    const keyQs = key[subj] || {};
-    const attQs = attempt[subj] || {};
-    const qnos = Object.keys(keyQs).map(Number).sort((a,b)=>a-b);
-    let correct=0, wrong=0, skip=0, dropped=0, score=0, max=0;
-
-    qnos.forEach(q => {
-      const correctAns = keyQs[q];
-      const givenAns = attQs[q];
-
-      if (correctAns === '-'){
-        dropped++;
-        omrCells.push({subj,q,state:'dropped'});
-        return;
-      }
-      max += 4;
-      if (!givenAns || givenAns === '-'){
-        skip++;
-        omrCells.push({subj,q,state:'skip'});
-      } else if (givenAns === correctAns){
-        correct++; score += 4;
-        omrCells.push({subj,q,state:'correct'});
-      } else {
-        wrong++;
-        omrCells.push({subj,q,state:'wrong'});
-        misses.push({subj,q,given:givenAns,correct:correctAns});
-      }
-    });
-
-    subjectResults[subj] = {correct,wrong,skip,dropped,score,max};
-    totalScore += score; totalMax += max;
-    totalCorrect += correct; totalWrong += wrong; totalSkip += skip; totalDropped += dropped;
-  });
-
-  renderResult({totalScore, totalMax, totalCorrect, totalWrong, totalSkip, totalDropped, subjectResults, misses, omrCells});
-}
-
-function renderResult(r){
-  const box = document.getElementById('resultBox');
-  const displayMax = r.totalMax > 0 ? r.totalMax : 300;
-
-  let html = '';
-  html += `<div class="total-block">
-    <div class="total-num">${r.totalScore}</div>
-    <div class="total-max">/ ${displayMax}${r.totalDropped ? ' &middot; '+r.totalDropped+' dropped (bonus)' : ''}</div>
-    <div class="tally">
-      <span><span class="dot" style="background:var(--correct)"></span>${r.totalCorrect} correct</span>
-      <span><span class="dot" style="background:var(--wrong)"></span>${r.totalWrong} wrong</span>
-      <span><span class="dot" style="background:var(--skip)"></span>${r.totalSkip} skipped</span>
-    </div>
-  </div>`;
-
-  SUBJECT_ORDER.forEach(subj => {
-    const s = r.subjectResults[subj];
-    if (!s || s.max === 0 && s.dropped === 0) return;
-    const total = s.correct + s.wrong + s.skip || 1;
-    const pc = s.correct/total*100, pw = s.wrong/total*100, ps = s.skip/total*100;
-    html += `<div class="subject">
-      <div class="subject-head"><b>${cap(subj)}</b><span>${s.score} / ${s.max}</span></div>
-      <div class="bar-track">
-        <div class="bar-seg bar-correct" style="width:${pc}%"></div>
-        <div class="bar-seg bar-wrong" style="width:${pw}%"></div>
-        <div class="bar-seg bar-skip" style="width:${ps}%"></div>
-      </div>
-    </div>`;
-  });
-
-  html += `<div class="omr">
-    <div class="omr-title">Response Map</div>
-    <div class="omr-grid">
-      ${r.omrCells.map(c => `<div class="bubble ${c.state==='dropped'?'skip':c.state}" title="Q${c.q}">${c.q}</div>`).join('')}
-    </div>
-  </div>`;
-
-  if (r.misses.length){
-    html += `<details class="miss-list"><summary>${r.misses.length} incorrect — tap to review</summary>`;
-    r.misses.forEach(m => {
-      html += `<div class="miss-row"><span>Q${m.q} (${cap(m.subj)})</span><span>you: ${m.given} &nbsp;&middot;&nbsp; key: ${m.correct}</span></div>`;
-    });
-    html += `</details>`;
+  errEl.classList.add("hidden");
+  votersCache = await loadVoters();
+  const existing = votersCache.find(v => v.mobile === pendingMobile);
+  if(existing){
+    currentVoter = existing;
+    if(existing.vote){
+      goToConfirmScreen();
+    }else{
+      goToVoteScreen();
+    }
+  }else{
+    showScreen("register");
   }
-
-  box.innerHTML = html;
-  box.style.display = 'block';
-  document.getElementById('inputArea').style.display = 'none';
-  document.getElementById('resetLink').style.display = 'block';
 }
 
-function cap(s){ return s.charAt(0) + s.slice(1).toLowerCase(); }
-
-function resetAll(){
-  document.getElementById('resultBox').style.display = 'none';
-  document.getElementById('resultBox').innerHTML = '';
-  document.getElementById('inputArea').style.display = 'block';
-  document.getElementById('resetLink').style.display = 'none';
-  document.getElementById('errorBox').style.display = 'none';
+async function registerVoter(){
+  const name = document.getElementById("inp-name").value.trim();
+  const errEl = document.getElementById("reg-err");
+  if(name.length < 2){
+    errEl.textContent = "Apna poora naam likhein.";
+    errEl.classList.remove("hidden");
+    return;
+  }
+  errEl.classList.add("hidden");
+  currentVoter = { name, mobile: pendingMobile, vote: null, votedAt: null };
+  votersCache.push(currentVoter);
+  await saveVoters(votersCache);
+  goToVoteScreen();
 }
+
+// ---- VOTING ----
+function renderBallot(){
+  const list = document.getElementById("ballot-list");
+  list.innerHTML = "";
+  CANDIDATES.forEach(c => {
+    const row = document.createElement("div");
+    row.className = "ballot-row" + (selectedCandidateId === c.id ? " selected" : "");
+    row.onclick = () => { selectedCandidateId = c.id; renderBallot(); };
+    row.innerHTML = `
+      <div class="serial">${c.id}</div>
+      <div class="symbol">${c.symbol}</div>
+      <div class="cand-name">${c.name}</div>
+      <div class="radio-dot"><div class="fill"></div></div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function goToVoteScreen(){
+  selectedCandidateId = currentVoter.vote || null;
+  document.getElementById("vote-desc").textContent = currentVoter.vote
+    ? "Aap apna vote badal sakte hain (galti se click hone par)."
+    : "Ek candidate chunein aur vote confirm karein.";
+  document.getElementById("cast-btn").textContent = currentVoter.vote ? "Vote Update Karein" : "Vote Confirm Karein";
+  renderBallot();
+  showScreen("vote");
+}
+
+async function castVote(){
+  if(!selectedCandidateId){
+    alert("Pehle ek candidate chunein.");
+    return;
+  }
+  currentVoter.vote = selectedCandidateId;
+  currentVoter.votedAt = new Date().toISOString();
+  const idx = votersCache.findIndex(v => v.mobile === currentVoter.mobile);
+  if(idx >= 0) votersCache[idx] = currentVoter;
+  await saveVoters(votersCache);
+  goToConfirmScreen();
+}
+
+function goToConfirmScreen(){
+  const cand = CANDIDATES.find(c => c.id === currentVoter.vote);
+  document.getElementById("confirm-name").textContent = cand ? cand.name : "-";
+  showScreen("confirm");
+  // restart stamp animation
+  const stamp = document.querySelector("#screen-confirm .stamp-mark");
+  stamp.style.animation = "none";
+  void stamp.offsetWidth;
+  stamp.style.animation = null;
+}
+
+function logout(){
+  if(FIREBASE_CONFIGURED && firebase.auth().currentUser){
+    firebase.auth().signOut();
+  }
+  pendingMobile = null;
+  confirmationResult = null;
+  currentVoter = null;
+  selectedCandidateId = null;
+  document.getElementById("inp-mobile").value = "";
+  showScreen("mobile");
+}
+
+// ---- ADMIN ----
+function adminLogin(){
+  const val = document.getElementById("inp-admin-pass").value;
+  const errEl = document.getElementById("admin-err");
+  if(val !== ADMIN_PASSWORD){
+    errEl.textContent = "Galat password.";
+    errEl.classList.remove("hidden");
+    return;
+  }
+  errEl.classList.add("hidden");
+  document.getElementById("inp-admin-pass").value = "";
+  showScreen("admin-panel");
+  refreshAdmin();
+}
+
+async function refreshAdmin(){
+  votersCache = await loadVoters();
+  const total = votersCache.length;
+  const votedCount = votersCache.filter(v => v.vote).length;
+  document.getElementById("stat-registered").textContent = total;
+  document.getElementById("stat-voted").textContent = votedCount;
+  document.getElementById("stat-turnout").textContent = total ? Math.round((votedCount/total)*100) + "%" : "0%";
+
+  const bars = document.getElementById("bar-results");
+  bars.innerHTML = "";
+  CANDIDATES.forEach(c => {
+    const count = votersCache.filter(v => v.vote === c.id).length;
+    const pct = votedCount ? Math.round((count/votedCount)*100) : 0;
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    row.innerHTML = `
+      <div class="top"><span>${c.symbol} ${c.name}</span><span class="pill">${count} vote${count===1?'':'s'} · ${pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+    `;
+    bars.appendChild(row);
+  });
+
+  renderTable();
+}
+
+function renderTable(){
+  const q = document.getElementById("search-box").value.trim().toLowerCase();
+  const tbody = document.getElementById("voter-table-body");
+  tbody.innerHTML = "";
+  const filtered = votersCache.filter(v =>
+    !q || v.name.toLowerCase().includes(q) || v.mobile.includes(q)
+  );
+  filtered.forEach((v, i) => {
+    const cand = CANDIDATES.find(c => c.id === v.vote);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${i+1}</td>
+      <td>${v.name}</td>
+      <td>${v.mobile}</td>
+      <td>${cand ? cand.symbol+" "+cand.name : "<span style='color:#a13d2b;'>Not voted</span>"}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// init
+showScreen("mobile");
 </script>
 </body>
 </html>
